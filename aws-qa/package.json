@@ -1,0 +1,9 @@
+{
+  "name": "aws-qa",
+  "private": true,
+  "description": "AWS migration QA: Playwright runs reported to TestDino production (TestDino - E2E Tests).",
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@testdino/playwright": "^2.11.8"
+  }
+}

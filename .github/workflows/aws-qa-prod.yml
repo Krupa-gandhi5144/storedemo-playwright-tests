@@ -1,0 +1,85 @@
+# AWS migration QA (TestDino production, project "TestDino - E2E Tests").
+# Needs the repo secret TESTDINO_TOKEN (an ingestion key of that project).
+#  - pr-run:  2 shards on every PR to main -> PR comment, Slack summary (TC-1367, TC-1366)
+#  - nightly: 3 shards with 20 extra failing tests, no --max-failures (TC-1704)
+#  - swarm:   4 machines in Swarm Mode (TC-1722)
+name: AWS QA prod
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['aws-qa/**', '.github/workflows/aws-qa-prod.yml']
+  workflow_dispatch:
+
+env:
+  TESTDINO_TOKEN: ${{ secrets.TESTDINO_TOKEN }}
+  TESTDINO_SERVER_URL: https://reporter.testdino.com
+
+defaults:
+  run:
+    working-directory: aws-qa
+
+jobs:
+  pr-run:
+    name: pr-run shard ${{ matrix.shard }}/2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npx tdpw test --ci-run-id "pr-${{ github.run_id }}-${{ github.run_attempt }}" --tags aws-qa-pr -- --shard ${{ matrix.shard }}/2
+
+  nightly:
+    name: nightly shard ${{ matrix.shard }}/3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MANY_FAILURES: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npx tdpw test --ci-run-id "nightly-${{ github.run_id }}-${{ github.run_attempt }}" --tags aws-qa-nightly -- --shard ${{ matrix.shard }}/3
+
+  swarm-start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      id: ${{ steps.start.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-audit --no-fund
+      - id: start
+        run: |
+          npx tdpw swarm --machines 4 --out swarm.json --token "$TESTDINO_TOKEN" --server-url "$TESTDINO_SERVER_URL"
+          cat swarm.json
+          echo "id=$(node -p "require('./swarm.json').id ?? require('./swarm.json').swarmId")" >> "$GITHUB_OUTPUT"
+
+  swarm:
+    name: swarm machine ${{ matrix.machine }}/4
+    needs: swarm-start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npx tdpw swarm --id "${{ needs.swarm-start.outputs.id }}" --machine-id "m${{ matrix.machine }}" --token "$TESTDINO_TOKEN" --server-url "$TESTDINO_SERVER_URL"
