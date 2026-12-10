@@ -1,5 +1,5 @@
 # AWS migration QA (TestDino production, project "TestDino - E2E Tests").
-# Needs the repo secret TESTDINO_PROD_TOKEN (an ingestion key of that project).
+# Needs the repo secret TESTDINO_TOKEN (an ingestion key of that project).
 #  - pr-run:  2 shards on every PR to main -> PR comment, Slack summary (TC-1367, TC-1366)
 #  - nightly: 3 shards with 20 extra failing tests, no --max-failures (TC-1704)
 #  - swarm:   4 machines in Swarm Mode (TC-1722)
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 env:
-  TESTDINO_TOKEN: ${{ secrets.TESTDINO_PROD_TOKEN }}
+  TESTDINO_TOKEN: ${{ secrets.TESTDINO_TOKEN }}
   TESTDINO_SERVER_URL: https://reporter.testdino.com
 
 defaults:
