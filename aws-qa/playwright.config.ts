@@ -18,5 +18,5 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  reporter: [['list'], ['@testdino/playwright', { tags: ['aws-qa'] }]],
+  reporter: [['list'], ['@testdino/playwright', { token: process.env.TESTDINO_TOKEN, serverUrl: process.env.TESTDINO_SERVER_URL, tags: ['aws-qa'] }]],
 });

@@ -64,7 +64,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - id: start
         run: |
-          npx tdpw swarm --machines 4 --out swarm.json
+          npx tdpw swarm --machines 4 --out swarm.json --token "$TESTDINO_TOKEN" --server-url "$TESTDINO_SERVER_URL"
           cat swarm.json
           echo "id=$(node -p "require('./swarm.json').id ?? require('./swarm.json').swarmId")" >> "$GITHUB_OUTPUT"
 
@@ -82,4 +82,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
-      - run: npx tdpw swarm --id "${{ needs.swarm-start.outputs.id }}" --machine-id "m${{ matrix.machine }}"
+      - run: npx tdpw swarm --id "${{ needs.swarm-start.outputs.id }}" --machine-id "m${{ matrix.machine }}" --token "$TESTDINO_TOKEN" --server-url "$TESTDINO_SERVER_URL"
